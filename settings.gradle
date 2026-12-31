@@ -1,0 +1,2 @@
+// 독립 빌드의 프로젝트 이름이다.
+rootProject.name='ObserveFlow'

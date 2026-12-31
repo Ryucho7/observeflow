@@ -1,0 +1,23 @@
+// 공개 체험 로직과 로컬 인프라 어댑터를 분리한다. 단독 빌드에서도 두 소스를 모두 검사한다.
+plugins { id 'java-library' }
+repositories { mavenCentral() }
+java { toolchain { languageVersion=JavaLanguageVersion.of(21) } }
+if(System.getenv('DC_OUT')) layout.buildDirectory.set(file(System.getenv('DC_OUT')+'/'+name))
+sourceSets { lab { compileClasspath+=main.output; runtimeClasspath+=main.output } }
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    labImplementation platform('org.springframework.boot:spring-boot-dependencies:3.5.16')
+    labImplementation 'io.opentelemetry:opentelemetry-api:1.49.0'
+    labImplementation 'io.opentelemetry:opentelemetry-sdk:1.49.0'
+    labImplementation 'io.opentelemetry:opentelemetry-exporter-otlp:1.49.0'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8'; options.compilerArgs.add('-parameters') }
+test { useJUnitPlatform() }
+check.dependsOn labClasses
+tasks.register('labDist',Sync){
+    dependsOn labClasses
+    into layout.buildDirectory.dir('runtime')
+    from sourceSets.lab.runtimeClasspath
+}
